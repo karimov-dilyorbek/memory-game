@@ -10,25 +10,24 @@ const restartBtn = document.getElementById("restartBtn");
 const newGameBtn = document.getElementById("newGameBtn");
 
 const themeButtons = document.querySelectorAll(".theme .btns");
-const playerButtons = document.querySelectorAll(".number-of-players .btns");
 const gridButtons = document.querySelectorAll(".grid-size .btns");
 
 function setActive(buttons) {
-  buttons.forEach((btns) => {
-    btns.addEventListener("click", () => {
+  if (!buttons.length) return;
+
+  buttons.forEach((button) => {
+    button.addEventListener("click", () => {
       buttons.forEach((btn) => btn.classList.remove("activeBtn"));
-      btns.classList.add("activeBtn");
+      button.classList.add("activeBtn");
     });
   });
 }
 
 setActive(themeButtons);
-setActive(playerButtons);
 setActive(gridButtons);
 
-themeButtons[0].classList.add("activeBtn");
-playerButtons[0].classList.add("activeBtn");
-gridButtons[0].classList.add("activeBtn");
+if (themeButtons.length) themeButtons[0].classList.add("activeBtn");
+if (gridButtons.length) gridButtons[0].classList.add("activeBtn");
 
 let firstCard = null;
 let secondCard = null;
@@ -43,6 +42,8 @@ let seconds = 0;
 let timer = null;
 
 function startTimer() {
+  stopTimer();
+
   timer = setInterval(() => {
     seconds++;
     const min = Math.floor(seconds / 60);
@@ -53,10 +54,12 @@ function startTimer() {
 
 function stopTimer() {
   clearInterval(timer);
+  timer = null;
 }
 
 function getGridSize() {
-  return document.querySelector(".grid-size .activeBtn").textContent;
+  const activeGrid = document.querySelector(".grid-size .activeBtn");
+  return activeGrid ? activeGrid.textContent.trim() : "4x4";
 }
 
 function getPairCount() {
@@ -64,8 +67,11 @@ function getPairCount() {
 }
 
 function setGridColumns() {
-  gameBoard.style.gridTemplateColumns =
-    getGridSize() === "6x6" ? "repeat(6, 1fr)" : "repeat(4, 1fr)";
+  gameBoard.style.gridTemplateColumns = getGridSize() === "6x6" ? "repeat(6, 1fr)" : "repeat(4, 1fr)";
+}
+
+function shuffleArray(array) {
+  return [...array].sort(() => Math.random() - 0.5);
 }
 
 function generateNumbers() {
@@ -77,7 +83,7 @@ function generateNumbers() {
     if (!nums.includes(n)) nums.push(n);
   }
 
-  return [...nums, ...nums];
+  return shuffleArray([...nums, ...nums]);
 }
 
 function generateIcons() {
@@ -105,8 +111,7 @@ function generateIcons() {
   ];
 
   const selectedIcons = icons.slice(0, pairCount);
-
-  return [...selectedIcons, ...selectedIcons].sort(() => Math.random() - 0.5);
+  return shuffleArray([...selectedIcons, ...selectedIcons]);
 }
 
 function generateCards() {
@@ -115,13 +120,19 @@ function generateCards() {
   moves = 0;
   seconds = 0;
   matchedPairs = 0;
+  firstCard = null;
+  secondCard = null;
+  firstValue = null;
+  secondValue = null;
+  lockBoard = false;
 
   elMoves.textContent = "0";
   elTime.textContent = "0:00";
 
   setGridColumns();
 
-  const theme = document.querySelector(".theme .activeBtn").textContent;
+  const activeTheme = document.querySelector(".theme .activeBtn");
+  const theme = activeTheme ? activeTheme.textContent.trim() : "Numbers";
   const values = theme === "Icons" ? generateIcons() : generateNumbers();
 
   values.forEach((value) => {
@@ -129,7 +140,7 @@ function generateCards() {
     card.classList.add("card");
 
     card.innerHTML = `
-      <img src="./img/close-circle.svg">
+      <img src="./img/close-circle.svg" alt="card" />
       <span></span>
     `;
 
@@ -141,6 +152,7 @@ function generateCards() {
 function flipCard(card, value) {
   if (lockBoard) return;
   if (card === firstCard) return;
+  if (card.classList.contains("matched")) return;
 
   openCard(card, value);
 
@@ -161,7 +173,8 @@ function flipCard(card, value) {
 }
 
 function openCard(card, value) {
-  const theme = document.querySelector(".theme .activeBtn").textContent;
+  const activeTheme = document.querySelector(".theme .activeBtn");
+  const theme = activeTheme ? activeTheme.textContent.trim() : "Numbers";
 
   if (theme === "Icons") {
     card.querySelector("img").src = `./img/${value}`;
@@ -173,7 +186,8 @@ function openCard(card, value) {
 }
 
 function closeCard(card) {
-  const theme = document.querySelector(".theme .activeBtn").textContent;
+  const activeTheme = document.querySelector(".theme .activeBtn");
+  const theme = activeTheme ? activeTheme.textContent.trim() : "Numbers";
 
   if (theme === "Icons") {
     card.querySelector("img").src = "./img/close-circle.svg";
@@ -185,6 +199,8 @@ function closeCard(card) {
 
 function checkMatch() {
   if (firstValue === secondValue) {
+    firstCard.classList.add("matched");
+    secondCard.classList.add("matched");
     matchedPairs++;
     resetTurn();
     checkWin();
@@ -208,13 +224,9 @@ function resetTurn() {
 function checkWin() {
   if (matchedPairs === getPairCount()) {
     stopTimer();
+
     setTimeout(() => {
-      alert(
-        `🎉 Siz yutdingiz!
-        
-        Moves: ${moves}
-        Time: ${elTime.textContent}`
-      );
+      alert(`🎉 Siz yutdingiz!\n\nMoves: ${moves}\nTime: ${elTime.textContent}`);
     }, 300);
   }
 }
@@ -227,10 +239,11 @@ startBtn.addEventListener("click", () => {
     gamePage.classList.remove("hidden");
 
     generateCards();
-    stopTimer();
 
     const ready = confirm("Are you ready?");
-    if (ready) startTimer();
+    if (ready) {
+      startTimer();
+    }
   }, 600);
 });
 
@@ -238,7 +251,6 @@ restartBtn.addEventListener("click", () => {
   const ok = confirm("Restart qilmoqchimisiz?");
   if (!ok) return;
 
-  stopTimer();
   generateCards();
   startTimer();
 });
@@ -251,6 +263,5 @@ newGameBtn.addEventListener("click", () => {
   gamePage.classList.add("hidden");
 
   starterPage.style.display = "flex";
-  starterPage.classList.remove("hidden");
   starterPage.classList.remove("slide-up");
 });
