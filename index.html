@@ -3,7 +3,13 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Memory Game</title>
+
+    <link rel="icon" type="image/png" href="/favicon-96x96.png" sizes="96x96" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="shortcut icon" href="/favicon.ico" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-title" content="Memory Game" />
+    <link rel="manifest" href="/site.webmanifest" />
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -12,6 +18,8 @@
       rel="stylesheet" />
 
     <link rel="stylesheet" href="./css/style.css" />
+
+    <title>Memory Game</title>
   </head>
   <body>
     <!-- ============ STARTER PAGE ============ -->
@@ -58,6 +66,18 @@
         <div>Moves: <span id="moves">0</span></div>
       </footer>
     </section>
+
+    <div class="modal-overlay hidden" id="modalOverlay">
+      <div class="custom-modal">
+        <h2 id="modalTitle">Ready?</h2>
+        <p id="modalText">Game boshlashga tayyormisiz?</p>
+
+        <div class="modal-actions">
+          <button id="modalCancel" class="modal-btn modal-secondary">Cancel</button>
+          <button id="modalConfirm" class="modal-btn modal-primary">OK</button>
+        </div>
+      </div>
+    </div>
 
     <script src="./js/app.js"></script>
   </body>

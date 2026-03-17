@@ -12,6 +12,77 @@ const newGameBtn = document.getElementById("newGameBtn");
 const themeButtons = document.querySelectorAll(".theme .btns");
 const gridButtons = document.querySelectorAll(".grid-size .btns");
 
+/* ===== MODAL ===== */
+const modalOverlay = document.getElementById("modalOverlay");
+const modalTitle = document.getElementById("modalTitle");
+const modalText = document.getElementById("modalText");
+const modalConfirm = document.getElementById("modalConfirm");
+const modalCancel = document.getElementById("modalCancel");
+
+let onModalConfirm = null;
+let onModalCancel = null;
+let modalDismissible = true;
+
+function closeModal() {
+  modalOverlay.classList.add("hidden");
+  onModalConfirm = null;
+  onModalCancel = null;
+  modalDismissible = true;
+}
+
+function showModal({
+  title = "Message",
+  text = "",
+  confirmText = "OK",
+  cancelText = "Cancel",
+  hideCancel = false,
+  dismissible = true,
+  onConfirm = null,
+  onCancel = null,
+}) {
+  modalTitle.textContent = title;
+  modalText.innerHTML = text;
+  modalConfirm.textContent = confirmText;
+  modalCancel.textContent = cancelText;
+
+  modalCancel.style.display = hideCancel ? "none" : "inline-flex";
+
+  onModalConfirm = onConfirm;
+  onModalCancel = onCancel;
+  modalDismissible = dismissible;
+
+  modalOverlay.classList.remove("hidden");
+}
+
+modalConfirm.addEventListener("click", () => {
+  const cb = onModalConfirm;
+  closeModal();
+  if (cb) cb();
+});
+
+modalCancel.addEventListener("click", () => {
+  const cb = onModalCancel;
+  closeModal();
+  if (cb) cb();
+});
+
+modalOverlay.addEventListener("click", (e) => {
+  if (e.target === modalOverlay && modalDismissible) {
+    const cb = onModalCancel;
+    closeModal();
+    if (cb) cb();
+  }
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !modalOverlay.classList.contains("hidden") && modalDismissible) {
+    const cb = onModalCancel;
+    closeModal();
+    if (cb) cb();
+  }
+});
+
+/* ===== ACTIVE BUTTONS ===== */
 function setActive(buttons) {
   if (!buttons.length) return;
 
@@ -29,6 +100,7 @@ setActive(gridButtons);
 if (themeButtons.length) themeButtons[0].classList.add("activeBtn");
 if (gridButtons.length) gridButtons[0].classList.add("activeBtn");
 
+/* ===== GAME STATE ===== */
 let firstCard = null;
 let secondCard = null;
 let lockBoard = false;
@@ -41,6 +113,7 @@ let moves = 0;
 let seconds = 0;
 let timer = null;
 
+/* ===== TIMER ===== */
 function startTimer() {
   stopTimer();
 
@@ -57,6 +130,7 @@ function stopTimer() {
   timer = null;
 }
 
+/* ===== HELPERS ===== */
 function getGridSize() {
   const activeGrid = document.querySelector(".grid-size .activeBtn");
   return activeGrid ? activeGrid.textContent.trim() : "4x4";
@@ -74,6 +148,7 @@ function shuffleArray(array) {
   return [...array].sort(() => Math.random() - 0.5);
 }
 
+/* ===== DATA ===== */
 function generateNumbers() {
   const pairCount = getPairCount();
   const nums = [];
@@ -114,6 +189,7 @@ function generateIcons() {
   return shuffleArray([...selectedIcons, ...selectedIcons]);
 }
 
+/* ===== GAME ===== */
 function generateCards() {
   gameBoard.innerHTML = "";
 
@@ -221,16 +297,37 @@ function resetTurn() {
   lockBoard = false;
 }
 
+function goToStarterPage() {
+  stopTimer();
+  gamePage.classList.add("hidden");
+  starterPage.style.display = "flex";
+  starterPage.classList.remove("slide-up");
+}
+
 function checkWin() {
   if (matchedPairs === getPairCount()) {
     stopTimer();
 
     setTimeout(() => {
-      alert(`🎉 Siz yutdingiz!\n\nMoves: ${moves}\nTime: ${elTime.textContent}`);
-    }, 300);
+      showModal({
+        title: "🎉 You won!",
+        text: `Ajoyib natija!<br><br><strong>Moves:</strong> ${moves}<br><strong>Time:</strong> ${elTime.textContent}`,
+        confirmText: "Play Again",
+        cancelText: "New Game",
+        dismissible: false,
+        onConfirm: () => {
+          generateCards();
+          startTimer();
+        },
+        onCancel: () => {
+          goToStarterPage();
+        },
+      });
+    }, 250);
   }
 }
 
+/* ===== EVENTS ===== */
 startBtn.addEventListener("click", () => {
   starterPage.classList.add("slide-up");
 
@@ -240,28 +337,42 @@ startBtn.addEventListener("click", () => {
 
     generateCards();
 
-    const ready = confirm("Are you ready?");
-    if (ready) {
-      startTimer();
-    }
+    showModal({
+      title: "Are you ready?",
+      text: "O`yinni boshlashga tayyormisiz?",
+      confirmText: "Yes",
+      cancelText: "No",
+      onConfirm: () => {
+        startTimer();
+      },
+      onCancel: () => {
+        goToStarterPage();
+      },
+    });
   }, 600);
 });
 
 restartBtn.addEventListener("click", () => {
-  const ok = confirm("Restart qilmoqchimisiz?");
-  if (!ok) return;
-
-  generateCards();
-  startTimer();
+  showModal({
+    title: "Restart game?",
+    text: "Hozirgi progress yo`qoladi.",
+    confirmText: "Restart",
+    cancelText: "Cancel",
+    onConfirm: () => {
+      generateCards();
+      startTimer();
+    },
+  });
 });
 
 newGameBtn.addEventListener("click", () => {
-  const ok = confirm("New game boshlamoqchimisiz?");
-  if (!ok) return;
-
-  stopTimer();
-  gamePage.classList.add("hidden");
-
-  starterPage.style.display = "flex";
-  starterPage.classList.remove("slide-up");
+  showModal({
+    title: "New game?",
+    text: "Joriy o`yin yopilib, bosh sahifaga qaytiladi.",
+    confirmText: "Yes",
+    cancelText: "No",
+    onConfirm: () => {
+      goToStarterPage();
+    },
+  });
 });
